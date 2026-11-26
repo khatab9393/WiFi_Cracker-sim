@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>wifi-pass</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #11161d;
+    --line: #22282f;
+    --text: #c9d1d9;
+    --dim: #6e7681;
+    --accent: #39d98a;
+    --accent-dim: #1f6b48;
+    --warn: #ff6b6b;
+    color-scheme: dark;
+  }
+  :root:not([data-theme="light"]) {
+    --bg: #0d1117;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px;
+    line-height: 1.5;
+  }
+  main {
+    width: 100%;
+    max-width: 620px;
+  }
+  .prompt-line {
+    color: var(--dim);
+    font-size: 13px;
+    margin-bottom: 18px;
+  }
+  .prompt-line span { color: var(--accent); }
+  h1 {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0 0 4px;
+    letter-spacing: 0.2px;
+  }
+  .sub {
+    color: var(--dim);
+    font-size: 13px;
+    margin: 0 0 28px;
+    max-width: 50ch;
+  }
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--dim);
+    margin-bottom: 8px;
+  }
+  .row { display: flex; gap: 10px; }
+  input[type="password"], input[type="text"] {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    min-width: 0;
+  }
+  input:focus-visible, select:focus-visible, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .toggle {
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--dim);
+    border-radius: 4px;
+    padding: 0 12px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .toggle:hover { color: var(--text); }
+  .options {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--dim);
+  }
+  select {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .run-btn {
+    width: 100%;
+    margin-top: 18px;
+    background: var(--accent);
+    color: #06110b;
+    border: none;
+    border-radius: 4px;
+    padding: 12px;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+  .run-btn:hover { opacity: 0.88; }
+  .run-btn:disabled { opacity: 0.5; cursor: default; }
+  .hash-line {
+    font-size: 12px;
+    color: var(--dim);
+    word-break: break-all;
+    margin-top: 14px;
+    display: none;
+  }
+  .hash-line b { color: var(--text); font-weight: 500; }
+  #log {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    padding: 16px 20px;
+    font-size: 13px;
+    min-height: 140px;
+    max-height: 280px;
+    overflow-y: auto;
+    display: none;
+  }
+  #log div { color: var(--dim); margin-bottom: 4px; }
+  #log div.ok { color: var(--accent); font-weight: 700; }
+  #log div.fail { color: var(--warn); font-weight: 700; }
+  #log div.cur { color: var(--text); }
+  footer {
+    color: var(--dim);
+    font-size: 11.5px;
+    margin-top: 22px;
+    max-width: 55ch;
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="prompt-line"><span></span></div>
+  <h1></h1>
+  <p class="sub">Type a password below. </p>
+
+  <div class="panel">
+    <label for="pw">password</label>
+    <div class="row">
+      <input id="pw" type="password" placeholder="e.g. ab12x" autocomplete="off" spellcheck="false">
+      <button class="toggle" id="toggleShow" type="button" aria-label="Show password">show</button>
+    </div>
+    <div class="options">
+      <span>max length to search:</span>
+      <select id="maxLen">
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5" selected>5</option>
+        <option value="6">6</option>
+        <option value="7">7</option>
+        <option value="8">8</option>
+        <option value="9">9</option>
+        <option value="10">10</option>
+        <option value="11">11</option>
+        <option value="12">12</option>
+      </select>
+      <span style="margin-left:auto;">charset: a–z A–Z 0–9</span>
+    </div>
+    <button class="run-btn" id="runBtn" type="button">search</button>
+    <div class="hash-line" id="hashLine">sha256 &rarr; <b id="hashVal"></b></div>
+  </div>
+
+  <div id="log"></div>
+
+  <footer></footer>
+</main>
+
+<script>
+const CHARSET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+const pwInput = document.getElementById('pw');
+const toggleShow = document.getElementById('toggleShow');
+const runBtn = document.getElementById('runBtn');
+const hashLine = document.getElementById('hashLine');
+const hashVal = document.getElementById('hashVal');
+const log = document.getElementById('log');
+const maxLenSel = document.getElementById('maxLen');
+
+toggleShow.addEventListener('click', () => {
+  const isPw = pwInput.type === 'password';
+  pwInput.type = isPw ? 'text' : 'password';
+  toggleShow.textContent = isPw ? 'hide' : 'show';
+});
+
+function logLine(text, cls) {
+  const d = document.createElement('div');
+  if (cls) d.className = cls;
+  d.textContent = text;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+  return d;
+}
+
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Worker: pure-JS SHA-256 (no async overhead) + brute force over assigned prefixes.
+const workerSrc = `
+const K = new Uint32Array([
+0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+function rrot(x,n){return (x>>>n)|(x<<(32-n));}
+function sha256(msg){
+  const bytes = new TextEncoder().encode(msg);
+  const bitLen = bytes.length*8;
+  const padLen = (((bytes.length+9+63)>>6)<<6);
+  const data = new Uint8Array(padLen);
+  data.set(bytes);
+  data[bytes.length]=0x80;
+  const dv = new DataView(data.buffer);
+  dv.setUint32(padLen-4, bitLen>>>0);
+  dv.setUint32(padLen-8, Math.floor(bitLen/0x100000000));
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,
+      h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const w = new Uint32Array(64);
+  for (let off=0; off<padLen; off+=64){
+    for (let i=0;i<16;i++) w[i]=dv.getUint32(off+i*4);
+    for (let i=16;i<64;i++){
+      const s0 = rrot(w[i-15],7)^rrot(w[i-15],18)^(w[i-15]>>>3);
+      const s1 = rrot(w[i-2],17)^rrot(w[i-2],19)^(w[i-2]>>>10);
+      w[i] = (w[i-16]+s0+w[i-7]+s1)|0;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for (let i=0;i<64;i++){
+      const S1 = rrot(e,6)^rrot(e,11)^rrot(e,25);
+      const ch = (e&f)^((~e)&g);
+      const t1 = (h+S1+ch+K[i]+w[i])|0;
+      const S0 = rrot(a,2)^rrot(a,13)^rrot(a,22);
+      const maj = (a&b)^(a&c)^(b&c);
+      const t2 = (S0+maj)|0;
+      h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+    }
+    h0=(h0+a)|0;h1=(h1+b)|0;h2=(h2+c)|0;h3=(h3+d)|0;
+    h4=(h4+e)|0;h5=(h5+f)|0;h6=(h6+g)|0;h7=(h7+h)|0;
+  }
+  const out=[h0,h1,h2,h3,h4,h5,h6,h7];
+  return out.map(x => (x>>>0).toString(16).padStart(8,'0')).join('');
+}
+
+let stop = false;
+onmessage = (e) => {
+  const { cmd } = e.data;
+  if (cmd === 'stop') { stop = true; return; }
+  stop = false;
+  const { targetHash, charset, length, prefixes } = e.data;
+  let attempts = 0;
+  const report = () => postMessage({ type: 'progress', attempts });
+
+  function search(prefix, remaining) {
+    if (stop) return null;
+    if (remaining === 0) {
+      attempts++;
+      if ((attempts & 8191) === 0) report();
+      return sha256(prefix) === targetHash ? prefix : null;
+    }
+    for (let i = 0; i < charset.length; i++) {
+      const r = search(prefix + charset[i], remaining - 1);
+      if (r || stop) return r;
+    }
+    return null;
+  }
+
+  for (const p of prefixes) {
+    const r = search(p, length - 1);
+    if (r) { postMessage({ type: 'found', value: r, attempts }); return; }
+    if (stop) { postMessage({ type: 'stopped', attempts }); return; }
+  }
+  postMessage({ type: 'done', attempts });
+};
+`;
+
+let activeWorkers = [];
+let running = false;
+
+function stopWorkers() {
+  activeWorkers.forEach(w => { w.postMessage({ cmd: 'stop' }); w.terminate(); });
+  activeWorkers = [];
+}
+
+async function run() {
+  if (running) return;
+  const pw = pwInput.value;
+  if (!pw) { pwInput.focus(); return; }
+  const maxLen = parseInt(maxLenSel.value, 10);
+
+  running = true;
+  runBtn.disabled = true;
+  runBtn.textContent = 'cracking…';
+  log.style.display = 'block';
+  log.innerHTML = '';
+  hashLine.style.display = 'block';
+
+  const target = await sha256Hex(pw);
+  hashVal.textContent = target;
+  logLine(`target hash: ${target}`, 'cur');
+
+  const workerCount = Math.min(navigator.hardwareConcurrency || 4, 8);
+  const blob = new Blob([workerSrc], { type: 'application/javascript' });
+  const workerUrl = URL.createObjectURL(blob);
+
+  const start = performance.now();
+  let totalAttempts = 0;
+  let found = null;
+
+  for (let length = 1; length <= maxLen && !found; length++) {
+    const total = Math.pow(CHARSET.length, length);
+    const lenLine = logLine(`length ${length}: 0 / ${total.toLocaleString()} checked`, 'cur');
+
+    const chunks = Array.from({ length: workerCount }, () => []);
+    for (let i = 0; i < CHARSET.length; i++) chunks[i % workerCount].push(CHARSET[i]);
+
+    found = await new Promise((resolve) => {
+      let doneCount = 0;
+      activeWorkers = chunks.filter(c => c.length).map(prefixes => {
+        const w = new Worker(workerUrl);
+        w.onmessage = (e) => {
+          const msg = e.data;
+          if (msg.type === 'progress') {
+            totalAttempts += 0; // per-worker counts are cumulative in msg.attempts, approximate via redraw below
+            lenLine.textContent = `length ${length}: searching… (${(performance.now()-start)/1000 | 0}s elapsed)`;
+          } else if (msg.type === 'found') {
+            stopWorkers();
+            resolve(msg.value);
+          } else if (msg.type === 'done' || msg.type === 'stopped') {
+            doneCount++;
+            if (doneCount === activeWorkers.length) resolve(null);
+          }
+        };
+        w.postMessage({ targetHash: target, charset: CHARSET, length, prefixes });
+        return w;
+      });
+    });
+
+    if (!found) lenLine.textContent = `length ${length}: exhausted, 62^${length} = ${total.toLocaleString()} tried, no match`;
+  }
+
+  URL.revokeObjectURL(workerUrl);
+  const elapsed = ((performance.now() - start) / 1000).toFixed(2);
+
+  if (found) {
+    logLine(`✓ found: "${found}"  (${elapsed}s)`, 'ok');
+  } else {
+    logLine(`✗ not found within length 1–${maxLen}  (${elapsed}s)`, 'fail');
+  }
+
+  running = false;
+  runBtn.disabled = false;
+  runBtn.textContent = 'encrypt & crack';
+}
+
+runBtn.addEventListener('click', run);
+pwInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+</script>
+</body>
+</html>
